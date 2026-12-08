@@ -4,19 +4,16 @@ import { Component, effect, Inject, inject } from '@angular/core';
 import { ContextService, ContextType } from '../../services/context.service';
 import { FormsModule } from '@angular/forms';
 import { AudioService } from '../../services/audio.service';
+import { NotificationService } from '../../services/notifications.service';
 
 @Component({
   selector: 'app-timer-control',
   standalone: true,
-  imports: [
-    FormsModule,
-    CommonModule
-  ],
+  imports: [FormsModule, CommonModule],
   templateUrl: './timer-control.component.html',
-  styleUrl: './timer-control.component.scss'
+  styleUrl: './timer-control.component.scss',
 })
 export class TimerControlComponent {
-
   timerFormat = '';
 
   isTimerStarted = false;
@@ -32,7 +29,7 @@ export class TimerControlComponent {
 
   context = this.contextService.contextSignal$;
 
-  constructor() {
+  constructor(private notificationService: NotificationService) {
     effect(() => {
       this.setTimerSecond();
       this.configTimer();
@@ -41,7 +38,7 @@ export class TimerControlComponent {
 
   onStartClick(): void {
     this.intervalId = setInterval(() => {
-      this.countdown()
+      this.countdown();
     }, 1000);
 
     this.isTimerStarted = true;
@@ -76,6 +73,8 @@ export class TimerControlComponent {
       this.setTimerSecond();
       this.configTimer();
 
+      this.sendNotification();
+
       return;
     }
 
@@ -89,8 +88,10 @@ export class TimerControlComponent {
   }
 
   private configTimer(): void {
-    this.timerFormat = new Date(this.timerInSeconds * 1000)
-      .toLocaleTimeString('pt-Br', {minute: '2-digit', second: '2-digit'});
+    this.timerFormat = new Date(this.timerInSeconds * 1000).toLocaleTimeString(
+      'pt-Br',
+      { minute: '2-digit', second: '2-digit' },
+    );
   }
 
   private setTimerSecond(): void {
@@ -104,6 +105,27 @@ export class TimerControlComponent {
       case 'descanso-longo':
         this.timerInSeconds = 15;
         break;
+    }
+  }
+
+  private async sendNotification(): Promise<void> {
+    try {
+      await this.notificationService.requestPermission();
+      const context = this.context();
+
+      if (context.includes('descanso')) {
+        this.notificationService.showNotification('Notificação', {
+          body: 'Tempo de descanso finalizado!',
+        });
+
+        return;
+      }
+
+      this.notificationService.showNotification('Notificação', {
+        body: 'Tempo de foco finalizado!',
+      });
+    } catch (error) {
+      console.error('Error request notification ', error);
     }
   }
 }
