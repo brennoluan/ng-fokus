@@ -1,10 +1,19 @@
-import { Howl } from 'howler';
 import { CommonModule } from '@angular/common';
-import { Component, effect, Inject, inject } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  effect,
+  inject,
+  OnDestroy,
+  OnInit,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ContextService, ContextType } from '../../services/context.service';
 import { FormsModule } from '@angular/forms';
 import { AudioService } from '../../services/audio.service';
 import { NotificationService } from '../../services/notifications.service';
+import { SwPush } from '@angular/service-worker';
+import { NotificationMessage } from '../../services/notification-message';
 
 @Component({
   selector: 'app-timer-control',
@@ -13,7 +22,7 @@ import { NotificationService } from '../../services/notifications.service';
   templateUrl: './timer-control.component.html',
   styleUrl: './timer-control.component.scss',
 })
-export class TimerControlComponent {
+export class TimerControlComponent implements OnInit, OnDestroy {
   timerFormat = '';
 
   isTimerStarted = false;
@@ -22,21 +31,48 @@ export class TimerControlComponent {
 
   hasPlaySong = false;
 
-  private intervalId: any;
+  private intervalId: ReturnType<typeof setInterval> | null = null;
 
   private contextService = inject(ContextService);
   private audioService = inject(AudioService);
+  private destroyRef = inject(DestroyRef);
 
   context = this.contextService.contextSignal$;
 
-  constructor(private notificationService: NotificationService) {
+  constructor(
+    private swPush: SwPush,
+    private notificationService: NotificationService,
+  ) {
     effect(() => {
       this.setTimerSecond();
       this.configTimer();
     });
   }
 
+  ngOnInit(): void {
+    if (!this.swPush.isEnabled) {
+      return;
+    }
+
+    this.swPush.messages
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((message) => {
+        const notificationMessage = message as NotificationMessage;
+        this.notificationService.showNotification(
+          notificationMessage.title || 'Notificação',
+          {
+            body: notificationMessage.body,
+          },
+        );
+      });
+  }
+
+  ngOnDestroy(): void {
+    this.clearTimerInterval();
+  }
+
   onStartClick(): void {
+    this.clearTimerInterval();
     this.intervalId = setInterval(() => {
       this.countdown();
     }, 1000);
@@ -47,7 +83,7 @@ export class TimerControlComponent {
 
   onPauseClick(): void {
     this.isTimerStarted = false;
-    clearInterval(this.intervalId);
+    this.clearTimerInterval();
 
     this.audioService.play('pause');
   }
@@ -84,7 +120,14 @@ export class TimerControlComponent {
 
   private resetTimer(): void {
     this.isTimerStarted = false;
-    clearInterval(this.intervalId);
+    this.clearTimerInterval();
+  }
+
+  private clearTimerInterval(): void {
+    if (this.intervalId !== null) {
+      clearInterval(this.intervalId);
+      this.intervalId = null;
+    }
   }
 
   private configTimer(): void {
