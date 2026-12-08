@@ -2,48 +2,112 @@
 
 # ng-fokus
 
-A ng-fokus é uma aplicação da ferramenta do método Pomodoro (gestão de tarefas), baseado no funcionamento do site promofocus. O projeto está desenvolvido em Angular 18 com service worker.
+A **ng-fokus** é uma aplicação do método Pomodoro (gestão de tarefas e períodos de foco/descanso) transformada em PWA com Angular, suporte offline via Service Worker, persistência criptografada no IndexedDB e notificações Push com Web Push.
+
+## 🎓 Sobre o curso
+
+Este projeto foi desenvolvido durante o curso da Alura: [Angular: transformando uma aplicação web em uma PWA](https://cursos.alura.com.br/app/course/angular-transformando-aplicacao-web-pwa).
+
+Faça esse curso de Angular e:
+
+- Transforme uma aplicação web em uma PWA com Angular
+- Implemente o método Pomodoro em uma aplicação
+- Aprenda técnicas para otimizar o desempenho em dispositivos móveis
+- Aprenda a utilizar ferramentas do ecossistema Angular
+- Crie experiências de usuário semelhantes a aplicativos nativos
+- Realize estruturação de períodos de foco e descanso na aplicação
+- Aprenda melhores práticas para desenvolvimento de PWAs
 
 ## 🔨 Funcionalidades do projeto
 
-O aplicativo permite que os usuários gerenciem suas tarefas utilizando a técnica Pomodoro, ajudando a aumentar a produtividade e a manter o foco.
+O aplicativo permite que os usuários gerenciem suas tarefas utilizando a técnica Pomodoro, com suporte offline, alertas de conectividade, armazenamento local criptografado no IndexedDB e notificações do navegador / Web Push.
 
 ## ✔️ Técnicas e tecnologias utilizadas
 
-As técnicas e tecnologias utilizadas no projeto são:
+- `Angular 17` + `Angular SSR`: framework para construção da aplicação web e renderização no servidor
+- `Angular Service Worker (PWA)`: cache de assets, suporte offline e verificação de atualizações
+- `IndexedDB` + `CryptoJS`: persistência local criptografada de tarefas
+- `Web Push` + `Express`: backend para registro de subscriptions e envio de notificações push
+- `RxJS` & `Signals`: programação reativa e gerenciamento de estado
+- `TypeScript`: tipagem estática
 
-- `Angular 18`: framework para construção de aplicações web
-- `Service Worker`: para suporte offline e melhoria de performance  
-- `Componentes Angular`: para modularização e reutilização de código
-- `RxJS`: para programação reativa
-- `TypeScript`: linguagem de programação utilizada no desenvolvimento
+## 🔑 Gerando chaves VAPID (Web Push)
 
-## 📁 Acesso ao projeto
+Para utilizar as notificações Push localmente, gere um par de chaves pública e privada com o pacote `web-push`:
 
-Você pode [acessar o código fonte do projeto no GitHub](https://github.com/Charlinho/ng-fokus).
+```bash
+npx web-push generate-vapid-keys
+```
+
+O comando retornará uma **Public Key** e uma **Private Key** no terminal.
+
+### Configurando o backend
+
+1. Navegue até o diretório `backend` e instale as dependências:
+   ```bash
+   cd backend
+   npm install
+   ```
+2. Copie o arquivo de exemplo de variáveis de ambiente:
+   ```bash
+   cp .env.example .env
+   ```
+3. Preencha o arquivo `backend/.env` com as chaves geradas (o arquivo `.env` está no `.gitignore` e não é versionado):
+   ```env
+   PORT=3000
+   VAPID_SUBJECT=mailto:seu-email@exemplo.com
+   VAPID_PUBLIC_KEY=SUA_CHAVE_PUBLICA
+   VAPID_PRIVATE_KEY=SUA_CHAVE_PRIVADA
+   ```
+4. Inicie o servidor backend:
+   ```bash
+   npm start
+   ```
+
+### Configurando o frontend
+
+Nos arquivos `src/environments/environment.development.ts` (desenvolvimento) e `src/environments/environment.ts` (produção), configure a chave pública VAPID, a URL da API e a chave de criptografia local do IndexedDB:
+
+```ts
+export const environment = {
+  production: false,
+  apiUrl: 'http://localhost:3000',
+  vapidPublicKey: 'SUA_CHAVE_PUBLICA',
+  encryptionKey: 'SUA_CHAVE_DE_CRIPTOGRAFIA',
+};
+```
+
+> [!IMPORTANT]
+> Nunca commite suas chaves reais (`VAPID_PRIVATE_KEY`, `backend/.env` ou chaves de produção) em repositórios públicos.
 
 ## 🛠️ Abrir e rodar o projeto
 
-Para abrir e rodar o projeto, siga os passos abaixo:
-
-1. Clone o repositório do projeto:
+1. Clone o repositório:
    ```bash
-   git clone https://github.com/Charlinho/ng-fokus.git
-   ```
-2. Navegue até o diretório do projeto:
-   ```bash
+   git clone <url-do-repositorio>
    cd ng-fokus
    ```
-3. Instale as dependências:
+2. Instale as dependências do frontend:
    ```bash
    npm install
    ```
-4. Execute o projeto:
+3. Execute o projeto em desenvolvimento:
    ```bash
-   ng serve
+   npm start
    ```
-5. Abra o navegador e acesse `http://localhost:4200/` para ver a aplicação em execução.
+4. Acesse `http://localhost:4200/` no navegador.
 
-## 📚 Mais informações
+> [!NOTE]
+> O Service Worker fica habilitado apenas no build de produção (`environment.production === true`). Para testar recursos de PWA/Push localmente, gere o build com `npm run build` e sirva a pasta `dist/ng-fokus/browser` ou execute o SSR com `npm run serve:ssr:ng-fokus`.
 
-Para mais informações sobre o projeto e suas funcionalidades, visite o [repositório no GitHub](https://github.com/Charlinho/ng-fokus).
+## 🧪 Testes
+
+- **Frontend (Karma + Jasmine + Code Coverage):**
+  ```bash
+  npx ng test --watch=false --code-coverage --browsers=ChromeHeadless
+  ```
+- **Backend (Node Test Runner + Coverage):**
+  ```bash
+  cd backend
+  npm test
+  ```
