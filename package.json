@@ -44,5 +44,12 @@
     "karma-jasmine": "~5.1.0",
     "karma-jasmine-html-reporter": "~2.1.0",
     "typescript": "~5.3.2"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "20.19.0",
+      "onFail": "download"
+    }
   }
 }
