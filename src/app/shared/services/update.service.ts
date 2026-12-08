@@ -23,7 +23,7 @@ export class UpdateService {
 
     this.swUpdate.unrecoverable.subscribe(() => {
       alert('Error occurred. The app will reload.');
-      window.location.reload();
+      this.reloadPage();
     });
   }
 
@@ -42,8 +42,13 @@ export class UpdateService {
     if (confirm('Nova versão disponível. Deseja atualizar agora?')) {
       this.swUpdate
         .activateUpdate()
-        .then(() => window.location.reload())
+        .then(() => this.reloadPage())
         .catch((error) => console.error('Error updating: ', error));
     }
+  }
+
+  /* istanbul ignore next */
+  private reloadPage(): void {
+    window.location.reload();
   }
 }

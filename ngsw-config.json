@@ -21,7 +21,7 @@
       "updateMode": "prefetch",
       "resources": {
         "files": [
-          "/assets/images/*.(jps|jpeg|png|webp|avif)",
+          "/assets/images/*.(jpg|jpeg|png|webp|avif)",
           "/assets/sounds/*.(mp3|wav)"
         ]
       }
